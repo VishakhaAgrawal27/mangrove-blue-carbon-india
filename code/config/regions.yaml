@@ -1,0 +1,18 @@
+# Country/region attributes — the dimension above individual sites. Adding a country here (plus
+# sites tagged with `country:` in sites.yaml) is all it takes to extend the pipeline to a new
+# nation; region-specific data-source parameters (e.g. the IBTrACS cyclone basin) are resolved
+# from this file instead of being hardcoded in source.
+#
+# Fields:
+#   cyclone_basin        IBTrACS basin code used to template the tracks URL/file
+#                        (NI=North Indian, WP=Western Pacific, EP=Eastern Pacific, NA=North Atlantic,
+#                         SI=South Indian, SP=South Pacific, SA=South Atlantic).
+#   tide_gauge_source    sea-level record source (currently 'psmsl' for all).
+#   default_root_to_shoot fallback BGB ratio when a site omits root_to_shoot.
+
+countries:
+  india:
+    cyclone_basin: NI
+    tide_gauge_source: psmsl
+    default_root_to_shoot: 0.45
+    # future knobs (unused until a model needs them): cmip6_nodes, climate_baseline_override, ...

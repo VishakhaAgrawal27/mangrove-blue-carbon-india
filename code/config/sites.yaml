@@ -1,0 +1,77 @@
+# Study sites. bbox = [lon_min, lat_min, lon_max, lat_max] (first-cut AOI; operational AOI is
+# GMW2020 ∪ RF-mangrove dilated by buffer_km, computed server-side). area_km2: site sizes as carried in MS-V1;
+# they appear in no ISFR 2021 table (2,119 and 195 are the 1991-1995 West Bengal and Odisha state totals) and
+# feed no computed result. ISFR 2021 district cover: paper/Prof_email_replies/prof_reply_5sep/00_working/
+# fsi2021_districts.json.
+# root_to_shoot from Komiyama 2008 by dominant species; pool_with groups thin-GEDI sites.
+# country links a site to its region attributes in regions.yaml (cyclone basin, tide gauge, …);
+# defaults to 'india' if omitted, so adding a new country = a regions.yaml entry + country: here.
+buffer_km: 2.0
+
+sites:
+  sundarbans:
+    name: Sundarbans
+    country: india
+    state: WB
+    bbox: [88.00, 21.50, 89.20, 22.50]
+    area_km2: 2119
+    root_to_shoot: 0.49
+    vlm_mm_per_yr: 5.0        # literature InSAR subsidence (relative SLR term); high in delta
+    pool_with: null
+  kachchh:
+    name: Gulf of Kachchh
+    country: india
+    state: GJ
+    bbox: [68.90, 22.30, 70.50, 23.10]
+    area_km2: 914
+    root_to_shoot: 0.42
+    vlm_mm_per_yr: 1.0
+    pool_with: null
+  coringa:
+    name: Coringa/Godavari
+    country: india
+    state: AP
+    bbox: [82.20, 16.70, 82.45, 17.10]
+    area_km2: 236
+    root_to_shoot: 0.45
+    vlm_mm_per_yr: 2.0
+    pool_with: null
+  bhitarkanika:
+    name: Bhitarkanika
+    country: india
+    state: OD
+    bbox: [86.70, 20.40, 87.10, 20.80]
+    area_km2: 195
+    root_to_shoot: 0.46
+    vlm_mm_per_yr: 2.0
+    pool_with: null
+  krishna:
+    name: Krishna Delta
+    country: india
+    state: AP
+    bbox: [80.90, 15.70, 81.30, 16.10]
+    area_km2: 116
+    root_to_shoot: 0.45
+    vlm_mm_per_yr: 2.0
+    # PER-SITE model (validation showed pooling INVALID: coringa->krishna transfer R2=-3.6; sites differ
+    # in biomass, coringa 32 vs krishna 11 Mg/ha). krishna is sample-limited (n=117, CV R2~0.1-0.3) ->
+    # its AGB/carbon uncertainty is reported, not masked by an ill-fitting donor model. See AGB_GROUPING.md.
+    pool_with: null
+  muthupet:
+    name: Muthupet Lagoon
+    country: india
+    state: TN
+    bbox: [79.40, 10.30, 79.62, 10.52]
+    area_km2: 68
+    root_to_shoot: 0.44
+    vlm_mm_per_yr: 1.5
+    pool_with: null
+  pichavaram:
+    name: Pichavaram
+    country: india
+    state: TN
+    bbox: [79.75, 11.40, 79.83, 11.48]
+    area_km2: 11
+    root_to_shoot: 0.44
+    vlm_mm_per_yr: 1.5
+    pool_with: null    # PER-SITE (validation: muthupet->pichavaram transfer R2~0.07); n=28 -> high uncertainty REPORTED

@@ -1,0 +1,76 @@
+# v4 site parameters (owner-approved 2026-10-27; FINDINGS F-081, F-083). Every value states its source and basis.
+# Amended 2026-10-30 (owner): mstr_m Sundarbans 5.0 -> 4.30 and Muthupet 0.5 -> 0.62, both now sourced (sources.mstr).
+# Read by the v4 scripts through --params; code/config/params_v3.yaml holds the v3 values for the parity runs.
+# basis: measured_nearby | transferred | bracketed | inferred | no_measurement | ipcc_default | ipcc_assigned |
+#        stated_spring_range | station_weighted | station_levels | interpolated | provisional
+#        (station_levels: MHWS - MLWS at the nearest station with stated tidal levels)
+version: v4
+
+# IPCC 2014 Wetlands Supplement (Kennedy et al., Ch. 4), Table 4.2: carbon fraction of mangrove above-ground
+# biomass (leaves + wood) 45.1 %, 95 % CI 42.9-47.1. Applied to above- and below-ground biomass; Ray et al. (2011,
+# Atmospheric Environment 45, 5016-5024) measured 43.0-45.1 % C in roots in the Indian Sundarbans.
+carbon_fraction: 0.451
+carbon_fraction_sensitivity: [0.429, 0.471]
+
+# Biomass relative error 0.39: Nazir et al. (2025), locally recalibrated GEDI biomass in mangroves, relative RMSE
+# 39 % (about one standard deviation). Unchanged from v3.
+bio_rel_unc: 0.39
+
+# Soil: Maxwell et al. (2023, Data in Brief, 10.1016/j.dib.2023.109621; Zenodo 10.5281/zenodo.7727569 v1.2) give
+# lower and upper 95 % prediction intervals ("two standard deviations"). One standard deviation per pixel is taken
+# as (upper - lower) / 4, matching the one-standard-deviation biomass term; pixels are summed with full correlation.
+soc_unc:
+  mode: maxwell_pi95
+  lower: soc.tha_tnc.mangroves.typology_l.std_30m_b0..100cm_2019_2020_go_epsg.4326_v1.2.tif
+  upper: soc.tha_tnc.mangroves.typology_u.std_30m_b0..100cm_2019_2020_go_epsg.4326_v1.2.tif
+  sd_rule: "(upper - lower) / 4"
+
+# Pixel area (FINDINGS F-084): WGS84 geodesic area of one pixel at the grid's centre row (pyproj), per site.
+# Row-to-row variation within a site is at most +/-0.36 %.
+pixel_area: geodesic_centre_row
+# Rasters already on the target grid are read directly; bilinear reprojection of NaN-bordered maps
+# dropped edge mangrove pixels from every carbon sum (FINDINGS F-088)
+same_grid_read: direct
+# F-087: mangrove pixels with no Maxwell soil value take the site's covered-pixel mean soil density and mean
+# per-pixel SD. Fill only where the pre-registered gates (elevation E, biomass B) pass AND proximity supports the
+# same-stand premise (outputs/sdm/diag_soc_gap.json). Amended after the check (owner, 2026-10-28): Kachchh passed the
+# gates but its uncovered pixels lie a median 4.7 km from mapped mangrove (15 % within 100 m, 1.6 % ever GMW), so it
+# is not filled; Sundarbans failed E by 0.02 m and is not filled. Both are the cautious direction. Unfilled pixels
+# keep soil 0, and the filled soil is reported separately so the lower bound (no fill) comes from the same run.
+soc_gap_fill: site_mean_covered
+soc_gap_fill_sites: [krishna, bhitarkanika, coringa, muthupet]
+
+sites:
+  sundarbans:   {vlm_mm_per_yr: 2.5, root_to_shoot: 0.492, mstr_m: 4.30}
+  kachchh:      {vlm_mm_per_yr: 0.0, root_to_shoot: 0.29,  mstr_m: 4.9}
+  coringa:      {vlm_mm_per_yr: 1.0, root_to_shoot: 0.492, mstr_m: 1.05}
+  bhitarkanika: {vlm_mm_per_yr: 2.0, root_to_shoot: 0.492, mstr_m: 2.6}
+  krishna:      {vlm_mm_per_yr: 1.0, root_to_shoot: 0.492, mstr_m: 1.1}
+  muthupet:     {vlm_mm_per_yr: 0.5, root_to_shoot: 0.492, mstr_m: 0.62}
+
+sensitivity:
+  vlm_low:  {sundarbans: 1.5, kachchh: -1.0, coringa: 0.5, bhitarkanika: 1.1, krishna: 0.5, muthupet: 0.0}
+  vlm_high: {sundarbans: 3.5, kachchh: 1.0,  coringa: 2.0, bhitarkanika: 2.7, krishna: 2.0, muthupet: 1.0}
+  root_to_shoot_low: {sundarbans: 0.29, kachchh: 0.29, coringa: 0.29, bhitarkanika: 0.29, krishna: 0.29, muthupet: 0.29}
+
+sources:
+  vlm:
+    sundarbans: {basis: measured_nearby, note: "Hanebuth et al. 2022, Natural Hazards 111, 10.1007/s11069-021-05048-2: 2.7 +/- 0.3 mm/yr over 1,300 yr from in situ mangrove stumps and kilns, Bangladesh Sundarbans coast; Grall et al. 2018, EPSL 499, 10.1016/j.epsl.2018.07.008 (Holocene)"}
+    coringa: {basis: measured_nearby, note: "Nageswara Rao et al. 2010, Frontiers of Earth Science in China 4, 410-416, 10.1007/s11707-010-0124-3: 7.5 m in ~6,400 yr, 1.1 mm/yr, inland Godavari delta plain"}
+    krishna: {basis: transferred, note: "Godavari natural rate (same Krishna-Godavari basin and delta type); no measurement on the Krishna delta"}
+    bhitarkanika: {basis: bracketed, note: "no measurement; central value and range span the two measured east-coast deltas (Godavari 1.1, Ganges-Brahmaputra 2.7)"}
+    muthupet: {basis: inferred, note: "Alappat et al. 2010, Geochronometria 37, 37-47, 10.2478/v10003-010-0025-1: Holocene cover < 5 m over MIS-5 to MIS-10 deposits in the Cauvery delta implies slow subsidence"}
+    kachchh: {basis: no_measurement, note: "Das et al. 2017, Palaeo3, 10.1016/j.palaeo.2017.02.026 (abstract): no evidence of land-level change at the Kharod mouth; range is a judgement"}
+  root_to_shoot:
+    kachchh: {basis: ipcc_default, note: "IPCC 2014 Wetlands Supplement Table 4.5, tropical dry 0.29 (95% CI 0.28-0.30)"}
+    others: {basis: ipcc_assigned, note: "IPCC 2014 Table 4.5 gives tropical wet (MAP > 2000 mm) 0.492 (0.47-0.51) and tropical dry (<= 1000 mm) 0.29 only; these sites receive 1,100-1,800 mm (tropical moist, not covered); the wet value is applied and 0.29 is run as sensitivity. Ray et al. 2011 Sundarbans 0.24 is depth-limited (0.45 m monoliths)"}
+  mstr:
+    sundarbans: {basis: station_levels, note: "Sagar Island (21 39 N, 88 03 E): MHWS 5.20 m - MLWS 0.90 m CD = 4.30 m, levels from Indian naval chart no. 123 'Approaches to Hugli River' as tabulated in WBIDC (2016) Feasibility Report Vol. 2, Site Selection & Technical Assessment, Section 2.2 (https://www.wbidc.com/assets/pdf/Tajpur_Port_Technical_Assessment_Crisil.pdf). Khairnar et al. 2026 Table 2 give 4.25-4.49 m at the upstream Hugli gauges (definition not stated). Caveat: Sagar is the western (Hugli) edge of the AOI and ranges on the Bangladesh coast are smaller (Banglapedia: average range about 3 m at Hiron Point), so one value cannot represent the whole delta. Replaces the unsourced 5.0 m (owner, 2026-10-30)"}
+    kachchh: {basis: station_weighted, note: "ICMAM-PD Gulf of Kachchh report Table 1, MHWS - MLWS at five stations, nearest station per GMW 2020 mangrove pixel (code/scripts/params_v4_derive.py): 4.878 m"}
+    coringa: {basis: stated_spring_range, note: "ICMAM-PD Coringa report: 'The mean spring tide range is about 1.05 m' (https://www.nccr.gov.in/sites/default/files/Coringa.PDF)"}
+    bhitarkanika: {basis: stated_spring_range, note: "NGA Pub. 173, 15th ed. 2022, Dhamra Port: 'The mean spring range is 2.6m'"}
+    krishna: {basis: interpolated, note: "between Coringa 1.05 m and Ramayapatnam 1.2 m (Pub. 173) at the AOI centre latitude: 1.137 m (code/scripts/params_v4_derive.py)"}
+    muthupet: {basis: station_levels, note: "Karaikal Port (10 50 N, 79 52 E), nearest station with stated levels: MHWS 0.65 m - MLWS 0.03 m = 0.62 m, NGA Pub. 173, 15th ed. 2022. Khairnar et al. 2026 Table 2 give 0.74 m at Nagapattinam (definition not stated). Caveat: Karaikal is on the open coast and the range inside Muthupet lagoon may be smaller. Replaces the unsourced 0.5 m (owner, 2026-10-30)"}
+
+not_used:
+  pichavaram: "extent and condition only; no carbon, sea-level, projection or tidal analysis uses Pichavaram parameters"

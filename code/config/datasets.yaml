@@ -1,0 +1,72 @@
+# Verified Earth Engine asset IDs + manual endpoints (checked 2026-06-11 against live catalogs).
+# Do not edit IDs without re-verifying on the GEE / community catalog.
+
+gee:
+  s2_sr:        {id: "COPERNICUS/S2_SR_HARMONIZED", type: ImageCollection}
+  s2_cloudprob: {id: "COPERNICUS/S2_CLOUD_PROBABILITY", type: ImageCollection}
+  s1_grd:       {id: "COPERNICUS/S1_GRD", type: ImageCollection}
+  landsat5:     {id: "LANDSAT/LT05/C02/T1_L2", type: ImageCollection}
+  landsat7:     {id: "LANDSAT/LE07/C02/T1_L2", type: ImageCollection}
+  landsat8:     {id: "LANDSAT/LC08/C02/T1_L2", type: ImageCollection}
+  landsat9:     {id: "LANDSAT/LC09/C02/T1_L2", type: ImageCollection}
+  gedi_l4a:     {id: "LARSE/GEDI/GEDI04_A_002_MONTHLY", type: ImageCollection,
+                 bands: [agbd, agbd_se, l4_quality_flag, degrade_flag]}
+  gedi_l2a:     {id: "LARSE/GEDI/GEDI02_A_002_MONTHLY", type: ImageCollection,
+                 bands: [rh98, rh100, quality_flag, sensitivity, degrade_flag]}
+  gmw_v3:       {id: "projects/sat-io/open-datasets/GMW/extent/GMW_V3", type: Image}
+  gmw_2020:     {id: "projects/sat-io/open-datasets/GMW/annual-extent/GMW_MNG_2020", type: ImageCollection}  # tiled (1646 imgs), band 'b1'==mangrove; load via .mosaic()
+  worldcover:   {id: "ESA/WorldCover/v200", type: ImageCollection, band: Map}
+  fabdem:       {id: "projects/sat-io/open-datasets/FABDEM", type: ImageCollection}
+  era5_land:    {id: "ECMWF/ERA5_LAND/MONTHLY_AGGR", type: ImageCollection,
+                 bands: [temperature_2m, total_precipitation_sum]}
+  oisst:        {id: "NOAA/CDR/OISST/V2_1", type: ImageCollection, band: sst}
+  nexgddp:      {id: "NASA/GDDP-CMIP6", type: ImageCollection,
+                 bands: [tas, tasmax, tasmin, pr], scenarios: [ssp245, ssp585]}
+  viirs_ntl:    {id: "NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG", type: ImageCollection, band: avg_rad}
+  palsar_sar:   {id: "JAXA/ALOS/PALSAR/YEARLY/SAR", type: ImageCollection, bands: [HH, HV]}
+  palsar_epoch: {id: "JAXA/ALOS/PALSAR/YEARLY/SAR_EPOCH", type: ImageCollection, bands: [HH, HV]}
+
+# WorldCover negative-label class codes
+worldcover_neg_classes: [10, 30, 40, 50, 60, 80]
+
+manual:
+  ibtracs:
+    # {basin} is templated from a site's country region (regions.yaml cyclone_basin); India=NI.
+    url: "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.{basin}.list.v04r01.csv"
+    kind: csv
+  maxwell_soc:
+    # Maxwell et al. 2023 global mangrove SOC 30 m, 0-100 cm, t/ha. Zenodo record 7727569.
+    # (Was 7729477 — a WRONG, unrelated software record. Fixed 2026-06-16.)
+    # The record holds 18 global mosaics: every epoch (2000_2002 ... 2019_2020) x lower/mean/upper
+    # bound (~27.6 GB total). module2 consumes files[0] as the single SOC layer, so we select EXACTLY
+    # the MEAN SOC stock for the 2020 epoch (2019_2020): 'typology_m' + '2019_2020' -> one ~1.5 GB tif.
+    # Drop file_includes to fetch all 18 (e.g. to add the lower/upper uncertainty bounds later).
+    url: "https://zenodo.org/records/7727569"
+    kind: zenodo
+    doi: "10.5281/zenodo.7727569"
+    file_includes: ["typology_m", "2019_2020"]
+  nexgddp_ssp126:
+    # NASA NCCS THREDDS NEX-GDDP-CMIP6, ssp126 (not on GEE).
+    thredds_root: "https://ds.nccs.nasa.gov/thredds/catalog/AMES/NEX/GDDP-CMIP6"
+    fileserver_root: "https://ds.nccs.nasa.gov/thredds/fileServer/AMES/NEX/GDDP-CMIP6"
+    variables: [tas, pr]
+    kind: opendap
+  cmip6_esgf:
+    # ESGF search API; tos (SST) and zos+zostoga (sea level). Requires OpenID for some nodes.
+    search_api: "https://esgf-node.llnl.gov/esg-search/search"
+    variables: [zos, zostoga]      # tos dropped: not read in the modelling path (SST from NEX-GDDP tas)
+    table_ids: [Omon]
+    kind: esgf
+  psmsl:
+    url: "https://psmsl.org/data/obtaining/rlr.annual.data/"
+    kind: psmsl
+  storm:
+    # STORM (Bloemendaal et al. 2020) fixed-return-period TC wind GeoTIFFs (global). Used ONLY as a P8
+    # cross-check surface to rank-correlate against our IBTrACS cyclone-KDE (reviewer-requested
+    # validation, NOT a core model input). dataset="constant" = present-climate (IBTrACS-derived);
+    # GCM-named datasets are the future-climate variants. One ~17 MB global GeoTIFF per return period.
+    url: "https://zenodo.org/records/7438145"
+    kind: zenodo
+    doi: "10.5281/zenodo.7438145"
+    dataset: constant
+    return_period_years: 100

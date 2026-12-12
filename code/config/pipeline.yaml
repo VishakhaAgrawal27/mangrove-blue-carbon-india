@@ -1,0 +1,123 @@
+# Global pipeline configuration. All paths are resolved relative to project_root unless absolute.
+# Override any value with an env var of the form MANGROVE_<UPPER_DOTTED_KEY>, e.g.
+#   MANGROVE_GEE__PROJECT=other-proj  -> gee.project
+project_name: mangrove-project
+
+gee:
+  project: YOUR_GEE_PROJECT_ID     # GEE Cloud project for all Earth Engine calls
+  export_scale_optical: 10                  # m, S2/Module1-2
+  export_scale_landsat: 30                  # m, Module 4
+  export_max_pixels: 1_000_000_000
+  task_poll_seconds: 30                     # how often to poll export tasks
+  task_timeout_hours: 12                    # give up (and report) after this
+  max_concurrent_exports: 12                # P2 image exports run this-many at once (EE runs them
+                                            # in parallel server-side). Set 1 = legacy sequential.
+
+drive:
+  remote: "gdrive:"                         # rclone remote (verified configured)
+  root: "mangrove-project"                  # top-level folder on Drive (created if absent)
+  subdirs: [raw, interim, models, outputs, figures, logs]
+
+# Registry-driven phase composition. P2 runs these exporters (in order); P3 runs these data
+# sources. Names are registry keys (mangrove.registry); implementations self-register in
+# mangrove/plugins/. Add a data export/source = register it + list its name here. No code edit
+# to pipeline.py. Omitting a key falls back to the canonical defaults in config.py.
+exporters: [s2_s1, landsat, s2_features, landsat_features, gedi, gedi_landsat,
+            fabdem, viirs, palsar, climate_series, nexgddp]
+data_sources: [ibtracs, maxwell_soc, psmsl, cmip6_esgf, nexgddp_ssp126]
+
+# Storage backend ("driver") — registry key (mangrove/plugins/storage.py). Default rclone-backed Drive.
+storage: rclone
+
+# Composable parts INSIDE the science modules — a new data source can feed a component here without
+# editing a runner (registries in mangrove/plugins/: carbon_pools, vuln_components, channels, baselines).
+carbon_pools: [agb, bgb, soc]                                  # P5 total carbon = sum of these pools
+vuln_components: [climate, slr, cyclone, anthropogenic, sensitivity]   # P6 MVI layers (entropy-weighted)
+temporal_channels: [agb, ndvi, sst_anom, precip_anom, slr, cyclone, ntl, elev]  # P7 ConvLSTM channels (order=index)
+baselines: [persistence, linear_trend]                         # P7 projection yardsticks
+# Publication figures (registry: mangrove/plugins/figures.py). Two scopes: region_* render per-site into
+# figures/<site>/; cmp_* render once across sites into figures/comparison/. Add = register + list here.
+figures: [region_extent, region_carbon, region_mvi, region_slr,
+          cmp_extent, cmp_carbon, cmp_mvi, cmp_gcm_positioning, cmp_carbon_at_risk]
+
+paths:
+  # Ephemeral, node-local working cache on Ada scratch (purged ~7 days).
+  scratch_root: "/scratch/your_username/mangrove"
+  data: "data"                              # under scratch_root
+  outputs: "outputs"
+  figures: "outputs/figures"
+  models: "models"
+  logs: "logs"
+  reports: "reports"
+
+compute:
+  account: research
+  qos: medium
+  gpu_partition: long                       # gnodes03-92 (infinite walltime under qos cap)
+  cpu_partition: long
+  srun_max_hours: 6                          # hard interactive limit
+  sbatch_max_days: 4                         # qos=medium MaxWall
+  gpu_vram_gb: 11                            # GTX 1080 Ti
+  min_free_disk_ratio: 1.3                   # refuse writes if free < required*ratio
+
+seasons:                                     # month tuples (inclusive)
+  JFM: [1, 2, 3]
+  AMJ: [4, 5, 6]
+  JAS: [7, 8, 9]
+  OND: [10, 11, 12]
+
+time:
+  s2_start: 2017
+  s2_end: 2025
+  landsat_start: 2000
+  landsat_end: 2025
+  gedi_start: "2019-04-01"
+  gedi_end: "2025-07-01"
+  gedi_hibernation: ["2023-03-17", "2024-04-24"]   # excluded (no data collected)
+  ndvi_trend_start: 2000   # = landsat_start; feat_ls only exists 2000+ (was 1988 -> wasted not-found pulls)
+  baseline: [1991, 2020]                     # climatology window for anomalies
+  projection_years: [2030, 2040, 2050]
+
+scenarios: [ssp126, ssp245, ssp585]
+gcms: [ACCESS-CM2, EC-Earth3, GFDL-ESM4, INM-CM5-0, MPI-ESM1-2-HR]
+
+model:
+  # Which registered implementation fills each model role (mangrove.registry).
+  # Swap a model = change a name here; add a model = register it in mangrove/plugins/models.py.
+  roles:
+    extent: rf            # EXTENT_MODELS: mangrove extent + density
+    agb: ensemble         # AGB_MODELS:    RF+XGB+FCNN->Ridge stacking
+    temporal: convlstm    # TEMPORAL_MODELS: ConvLSTM projection
+  rf_extent_trees: 200
+  agb_rf_trees: 500
+  agb_xgb: {learning_rate: 0.05, max_depth: 6, n_estimators: 500, early_stopping_rounds: 30}
+  agb_fcnn: {hidden: [256, 128, 64], dropout: 0.3, epochs: 200, batch_size: 256, lr: 0.001}
+  spatial_block_km: 5
+  cv_folds: 5
+  convlstm:
+    patch: 64
+    channels: 8
+    hidden: [64, 32]
+    kernel: 3
+    alpha_agb: 0.7
+    beta_mask: 0.3
+    lr: 0.0005
+    weight_decay: 0.00001
+    grad_clip: 1.0
+    patience: 15
+    max_epochs: 300
+    batch_size: 8
+    amp: true                                # mixed precision for 11 GB VRAM
+    train_years: [2000, 2022]
+    val_year: 2023
+    test_years: [2024, 2025]
+
+carbon:
+  carbon_fraction: 0.47                       # IPCC 2006
+  soc_sensitivity: 0.10                       # +/-10%
+  root_to_shoot_default: 0.45
+
+vulnerability:
+  cyclone_bandwidth_km: 50
+  cyclone_buffer_km: 200
+  entropy_epsilon: 1.0e-6

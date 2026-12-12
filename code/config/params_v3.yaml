@@ -1,0 +1,19 @@
+# v3 site parameters, GENERATED (not typed) on 2026-10-27 from code/config/sites.yaml, code/config/pipeline.yaml
+# (carbon.carbon_fraction) and data/tidal_datum.json, plus the constants hard-coded in o4o5_bounds_v2.py,
+# o4o5_horizons.py, o4o5_tidal.py and agb_correct.py (CF = 0.47, BIO_REL = 0.39, SOC_REL = 0.10).
+# Purpose: the parity runs. Passing this file must reproduce the v3 outputs exactly.
+version: v3
+carbon_fraction: 0.47
+bio_rel_unc: 0.39
+soc_unc: {mode: relative, value: 0.10}
+# v3 pixel area: (dlon*111320)*(dlat*111320), no cos(latitude) (FINDINGS F-084)
+pixel_area: legacy
+# v3 same-grid rasters were bilinearly reprojected (FINDINGS F-088)
+same_grid_read: bilinear
+sites:
+  sundarbans: {vlm_mm_per_yr: 5.0, root_to_shoot: 0.49, mstr_m: 5.0}
+  kachchh: {vlm_mm_per_yr: 1.0, root_to_shoot: 0.42, mstr_m: 4.0}
+  coringa: {vlm_mm_per_yr: 2.0, root_to_shoot: 0.45, mstr_m: 1.7}
+  bhitarkanika: {vlm_mm_per_yr: 2.0, root_to_shoot: 0.46, mstr_m: 3.2}
+  krishna: {vlm_mm_per_yr: 2.0, root_to_shoot: 0.45, mstr_m: 1.6}
+  muthupet: {vlm_mm_per_yr: 1.5, root_to_shoot: 0.44, mstr_m: 0.5}

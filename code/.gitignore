@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+outputs/
+models/
+logs/
+reports/
+*.pkl
+*.pt
+*.tif
+.deps_installed
